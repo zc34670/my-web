@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>进口报关单数据 — 单一窗口录入用</title>
+<style>
+  :root {
+    --bg: #f5f7fb; --card: #ffffff; --text: #1e293b; --muted: #64748b;
+    --accent: #0077b6; --green: #10b981; --red: #ef4444; --orange: #f59e0b;
+    --border: #e2e8f0; --radius: 10px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+  .container { max-width: 1100px; margin: 0 auto; padding: 24px; }
+  h1 { font-size: 24px; margin-bottom: 4px; }
+  .subtitle { color: var(--muted); font-size: 14px; margin-bottom: 24px; }
+
+  /* Header bar */
+  .top-bar {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px 20px; margin-bottom: 16px; display: flex; justify-content: space-between;
+    align-items: center; flex-wrap: wrap; gap: 12px;
+  }
+  .top-bar .badge { font-size: 12px; padding: 4px 12px; border-radius: 20px; font-weight: 600; }
+  .badge-ok { background: #dcfce7; color: #166534; }
+  .badge-warn { background: #fef3c7; color: #92400e; }
+  .badge-err { background: #fee2e2; color: #991b1b; }
+
+  /* Section */
+  .section { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 16px; overflow: hidden; }
+  .section-title {
+    background: var(--bg); padding: 12px 20px; font-weight: 700; font-size: 15px;
+    border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px;
+  }
+  .section-title .tag {
+    font-size: 11px; padding: 2px 8px; border-radius: 10px; font-weight: 500;
+  }
+  .tag-auto { background: #dbeafe; color: #1d4ed8; }
+  .tag-manual { background: #fef3c7; color: #b45309; }
+  .tag-error { background: #fee2e2; color: #991b1b; }
+
+  /* Field rows */
+  .field-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); border-bottom: 1px solid var(--border); }
+  .field-row:last-child { border-bottom: none; }
+  .field {
+    padding: 11px 20px; border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .field:last-child { border-right: none; }
+  .field .label { font-size: 12px; color: var(--muted); font-weight: 500; }
+  .field .value { font-size: 14.5px; font-weight: 600; }
+  .field .value.auto { color: var(--accent); }
+  .field .value.manual { color: var(--orange); }
+  .field .source { font-size: 11px; color: var(--muted); }
+  .field .source a { color: var(--accent); text-decoration: none; }
+
+  /* Goods table */
+  .goods-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .goods-table th { background: var(--bg); text-align: left; padding: 10px 14px; border-bottom: 2px solid var(--border); font-size: 12px; color: var(--muted); }
+  .goods-table td { padding: 9px 14px; border-bottom: 1px solid var(--border); }
+  .goods-table tr:last-child td { border-bottom: none; font-weight: 700; background: #fafcff; }
+  .highlight-num { font-family: 'SF Mono', 'Consolas', monospace; background: var(--accent-ice, #e0f2fe); padding: 2px 6px; border-radius: 4px; font-size: 13px; }
+
+  /* Container box */
+  .cntr-card {
+    display: inline-flex; align-items: center; gap: 16px; padding: 12px 16px;
+    background: #f8faff; border: 1px solid var(--accent); border-radius: 8px; margin: 4px;
+  }
+
+  /* Checklist */
+  .checklist { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 6px; }
+  .check-item { display: flex; align-items: center; gap: 8px; padding: 8px 12px; font-size: 13px; }
+  .check-item .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .dot-ok { background: var(--green); }
+  .dot-warn { background: var(--orange); }
+  .dot-err { background: var(--red); }
+
+  /* Actions */
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+  .btn {
+    padding: 9px 18px; border-radius: 6px; border: none; font-size: 13px;
+    font-weight: 600; cursor: pointer; transition: all .2s; display: inline-flex; align-items: center; gap: 5px;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #005f8c; }
+  .btn-outline { background: #fff; color: var(--accent); border: 1px solid var(--accent); }
+  .btn-outline:hover { background: #f0f7ff; }
+
+  /* Tips */
+  .tip-box { background: #fffbeb; border: 1px solid #fcd34d; border-radius: 8px; padding: 12px 16px; font-size: 13px; margin-bottom: 16px; }
+  .tip-box strong { color: #92400e; }
+
+  @media print {
+    body { background: #fff; }
+    .actions, .top-bar button { display: none; }
+    .section { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <div class="actions">
+    <button class="btn btn-primary" onclick="window.print()">🖨️ 打印报关单数据</button>
+    <button class="btn btn-outline" onclick="copyAll()">📋 一键复制全部数据</button>
+    <button class="btn btn-outline" onclick="exportCSV()">📥 导出商品明细 CSV</button>
+  </div>
+
+  <h1>📦 进口货物报关单 — 录入数据表</h1>
+  <p class="subtitle">
+    柜号: <strong>PCIU 612641-8</strong> | 提单: <strong>SAO600168300</strong> |
+    数据提取自 8 张原始单据 | 标记说明: <span style="color:var(--accent);">■ 单据提取</span>
+    <span style="color:var(--orange);">■ 需人工填写</span>
+  </p>
+
+  <div class="tip-box">
+    <strong>⚠️ 使用前必读：</strong>
+    1) 标记为「待填写」的字段需你根据实际情况补充；<br>
+    2) OCR 提取可能有微小偏差（如 S/5、I/1），金额/编码类字段请与原件核对；<br>
+    3) 本表仅作录入参考，不能替代专业报关员审核。
+  </div>
+
+  <!-- ====== 1. 表头信息 ====== -->
+  <div class="section">
+    <div class="section-title">📌 一、表头信息（报关单表头）</div>
+    <div class="field-row">
+      <div class="field"><span class="label">预录入编号</span><span class="value manual">系统自动生成</span></div>
+      <div class="field"><span class="label">海关编号</span><span class="value manual">申报后系统生成</span></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><span class="label">收发货人</span><span class="value auto">济南维尔康实业集团有限公司</span><span class="source">50959 提单 Consignee</span></div>
+      <div class="field"><span class="label">统一社会信用代码 (USCC)</span><span class="value auto">91370100163150652T</span><span class="source">50960 发票 / 50965 许可证</span></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><span class="label">消费使用单位</span><span class="value auto">济南维尔康实业集团有限公司</span></div>
+      <div class="field"><span class="label">申报单位</span><span class="value manual">待填写 — 报关行信息</span></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><span class="label">进口口岸</span><span class="value manual">待填写 — 如：上海海关 (2200)</span><span class="source">50965 许可证：上海海关</span></div>
+      <div class="field"><span class="label">进口口岸代码</span><span class="value manual">待填写 — 如 2201 浦江海关</span></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><span class="label">运输方式</span><span class="value auto">水路运输 (2)</span><span class="source">50959 提单</span></div>
+      <div class="field"><span class="label">运输工具名称</span><span class="value auto">KOTA PAHLAWAN / 0043E</span><span class="source">50959 提单</span></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><span class="label">提运单号</span><span class="value auto">SAO600168300</span><span class="source">50959 提单</span></div>
+      <div class="field"><span class="label">航次号</span><span class="value auto">0043E</span><span class="source">50959 提单</span></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><span class="label">监管方式</span><span class="value auto">一般贸易 (0110)</span><span class="source">50965 许可证：一般贸易</span></div>
+      <div class="field"><span class="label">征免性质</span><span class="value manual">一般征税 (101) — 请确认是否有协定税率</span></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><span class="label">征税比例</span><span class="value auto">100%</span></div>
+      <div class="field"><span class="label">纳税单位</span><span class="value auto">济南维尔康实业集团有限公司</span></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><span class="label">启运国 (地区)</span><span class="value auto">巴西 (410)</span><span class="source">50959 提单 / 50963 产地证</span></div>
+      <div class="field"><span class="label">贸易国 (地区)</span><span class="value auto">巴西 (410)</span><span class="source">50965 许可证</span></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><span class="label">装货港</span><span class="value auto">PARANAGUA (巴拉那瓜)</span><span class="source">50959 提单</span></div>
+      <div class="field"><span class="label">卸货港</span><span class="value auto">SHANGHAI (上海)</span><span class="source">50959 提单</span></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><span class="label">境内目的地</span><span class="value manual">待填写 — 济南市历城区?</span><span class="source">50960 发票地址：济南市历城区</span></div>
+      <div class="field"><span class="label">境内目的地代码</span><span class="value manual">待填写 — 如 3701 济南</span></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><span class="label">成交方式</span><span class="value auto">CFR (2) — 成本加运费</span><span class="source">50962 形式发票：CFR</span></div>
+      <div class="field"><span class="label">运费</span><span class="value manual">CFR 含运费，标记 "FREIGHT PREPAID"<br>如需拆分申报，请填写运费金额</span></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><span class="label">保费</span><span class="value manual">待填写 — CFR下保险由买方办理<br>如已投保，填写保费金额</span></div>
+      <div class="field"><span class="label">杂费</span><span class="value manual">待填写 — 如有港杂费等</span></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><span class="label">件数</span><span class="value auto">1180 纸箱</span><span class="source">50959/50960/50961 一致</span></div>
+      <div class="field"><span class="label">包装种类</span><span class="value auto">纸箱 (CTNS)</span><span class="source">50961 装箱单</span></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><span class="label">毛重 (KG)</span><span class="value auto">28,635.841</span><span class="source">50959/50961/50963 一致</span></div>
+      <div class="field"><span class="label">净重 (KG)</span><span class="value auto">27,541.441</span><span class="source">50960/50961/50963 一致</span></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><span class="label">合同协议号</span><span class="value auto">SULBEEF-089/26 (形式发票)</span><span class="source">50962 形式发票</span></div>
+      <div class="field"><span class="label">随附单证</span><span class="value auto">见下方「随附单证清单」</span></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><span class="label">报关员</span><span class="value manual">待填写</span></div>
+      <div class="field"><span class="label">录入员</span><span class="value manual">待填写</span></div>
+    </div>
+  </div>
+
+  <!-- ====== 2. 商品信息 ====== -->
+  <div class="section">
+    <div class="section-title">📋 二、商品信息 — 共 9 项（建议按 9 个部位分项申报）</div>
+    <div class="tip-box" style="margin:12px;">
+      <strong>⚠️ 分项申报提醒：</strong>进口冻肉一般按部位分项申报（不同部位海关审价不同）。本票共 1 个柜 9 个部位，建议做 <strong>9 个商品项</strong>，每项对应一个部位。数据来源：50960 发票 + 50961 装箱单。
+    </div>
+    <table class="goods-table" id="goodsTable">
+      <thead>
+        <tr><th>项号</th><th>商品编码 (HS)</th><th>商品名称</th><th>规格型号</th><th>数量 (KG)</th><th>单价 (USD)</th><th>总价 (USD)</th><th>原产国</th><th>最终目的国</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>1</td><td>0202300090</td><td>冻去骨牛前颈肉<br>Frozen Boneless Beef Neck</td><td>去骨|冷冻|非种用|牛前|颈肉<br>品牌:SUL BEEF|SIF:1206</td><td>7,216.775</td><td>6.80</td><td>49,074.07</td><td>巴西(410)</td><td>中国(142)</td></tr>
+        <tr><td>2</td><td>0202300090</td><td>冻去骨牛前嫩肩肉<br>Frozen Boneless Beef Chuck Tender</td><td>去骨|冷冻|非种用|牛前|嫩肩肉<br>品牌:SUL BEEF|SIF:1206</td><td>1,044.270</td><td>6.80</td><td>7,101.04</td><td>巴西(410)</td><td>中国(142)</td></tr>
+        <tr><td>3</td><td>0202300090</td><td>冻去骨牛前胸肉<br>Frozen Boneless Beef Brisket</td><td>去骨|冷冻|非种用|牛前|胸肉<br>品牌:SUL BEEF|SIF:1206</td><td>3,425.676</td><td>6.80</td><td>23,294.60</td><td>巴西(410)</td><td>中国(142)</td></tr>
+        <tr><td>4</td><td>0202300090</td><td>冻去骨牛前肩胛肉<br>Frozen Boneless Beef Bolar Blade</td><td>去骨|冷冻|非种用|牛前|肩胛肉<br>品牌:SUL BEEF|SIF:1206</td><td>2,677.748</td><td>6.80</td><td>18,208.69</td><td>巴西(410)</td><td>中国(142)</td></tr>
+        <tr><td>5</td><td>0202300090</td><td>冻去骨牛前牡蛎肉<br>Frozen Boneless Beef Oyster Blade</td><td>去骨|冷冻|非种用|牛前|牡蛎肉<br>品牌:SUL BEEF|SIF:1206</td><td>1,831.822</td><td>6.80</td><td>12,456.39</td><td>巴西(410)</td><td>中国(142)</td></tr>
+        <tr><td>6</td><td>0202300090</td><td>冻去骨牛前小腿肉<br>Frozen Boneless Beef Shin</td><td>去骨|冷冻|非种用|牛前|小腿肉<br>品牌:SUL BEEF|SIF:1206</td><td>2,810.672</td><td>6.80</td><td>19,112.57</td><td>巴西(410)</td><td>中国(142)</td></tr>
+        <tr><td>7</td><td>0202300090</td><td>冻去骨牛前肩盖肉<br>Frozen Boneless Beef Cap of Shoulder</td><td>去骨|冷冻|非种用|牛前|肩盖肉<br>品牌:SUL BEEF|SIF:1206</td><td>1,895.620</td><td>6.80</td><td>12,890.22</td><td>巴西(410)</td><td>中国(142)</td></tr>
+        <tr><td>8</td><td>0202300090</td><td>冻去骨牛前肩卷肉<br>Frozen Boneless Beef Chuck Roll</td><td>去骨|冷冻|非种用|牛前|肩卷肉<br>品牌:SUL BEEF|SIF:1206</td><td>5,094.334</td><td>6.80</td><td>34,641.47</td><td>巴西(410)</td><td>中国(142)</td></tr>
+        <tr><td>9</td><td>0202300090</td><td>冻去骨牛前肩肋肉<br>Frozen Boneless Beef Chuck Ribs</td><td>去骨|冷冻|非种用|牛前|肩肋肉<br>品牌:SUL BEEF|SIF:1206</td><td>1,544.524</td><td>6.80</td><td>10,502.76</td><td>巴西(410)</td><td>中国(142)</td></tr>
+        <tr style="background:#f0f7ff;">
+          <td colspan="4"><strong>合计 (1 柜 9 项)</strong></td>
+          <td><strong>27,541.441</strong></td>
+          <td><strong>6.80</strong></td>
+          <td><strong>187,281.81</strong></td>
+          <td></td><td></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div style="padding: 12px 20px; border-top: 1px solid var(--border);">
+      <strong>单价说明：</strong>USD 6.80/KG = CFR 价格。若海关审价中心有异议，需提供付汇证明。
+    </div>
+  </div>
+
+  <!-- ====== 3. 集装箱信息 ====== -->
+  <div class="section">
+    <div class="section-title">📦 三、集装箱信息</div>
+    <div style="padding:16px 20px;">
+      <div class="cntr-card" style="margin-bottom:12px;">
+        <div>
+          <div style="font-weight:700;">柜号: PCIU 612641-8</div>
+          <div style="font-size:13px;color:var(--muted);">封号: SF1181109 | 尺寸: 40RH 冷柜 | 件数: 1180 CTNS</div>
+          <div style="font-size:13px;color:var(--muted);">毛重: 28,635.841 KG | 体积: 45.29 CBM | 温度: -18°C</div>
+        </div>
+      </div>
+      <table class="goods-table" style="margin-top:8px;">
+        <thead><tr><th>集装箱号</th><th>封号</th><th>规格</th><th>件数</th><th>毛重 (KG)</th><th>体积 (CBM)</th><th>温度</th></tr></thead>
+        <tbody>
+          <tr><td>PCIU 612641-8</td><td>SF1181109</td><td>40RH</td><td>1180</td><td>28,635.841</td><td>45.29</td><td>-18°C</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ====== 4. 随附单证 ====== -->
+  <div class="section">
+    <div class="section-title">📎 四、随附单证清单（申报时上传）</div>
+    <div style="padding:16px 20px;">
+      <div class="checklist">
+        <div class="check-item"><span class="dot dot-ok"></span> 自动进口许可证: 26-15-N32025 (有效期至 2026/10/03)</div>
+        <div class="check-item"><span class="dot dot-ok"></span> 巴西输华卫生证书: 10-00169309/1206/26</div>
+        <div class="check-item"><span class="dot dot-ok"></span> 原产地证: BR015COM260901107300</div>
+        <div class="check-item"><span class="dot dot-ok"></span> 海运提单: SAO600168300</div>
+        <div class="check-item"><span class="dot dot-ok"></span> 商业发票: F212/26</div>
+        <div class="check-item"><span class="dot dot-ok"></span> 装箱单: F212/26</div>
+        <div class="check-item"><span class="dot dot-ok"></span> 非木质包装声明</div>
+        <div class="check-item"><span class="dot dot-ok"></span> 合同/形式发票: SULBEEF-089/26</div>
+        <div class="check-item"><span class="dot dot-warn"></span> 产地证封号需修正 (SF1161109→SF1181109)</div>
+        <div class="check-item"><span class="dot dot-warn"></span> 入境检验检疫证明 (到港检疫后出具)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== 5. 税费估算 ====== -->
+  <div class="section">
+    <div class="section-title">💰 五、税费估算（仅供参考）</div>
+    <div style="padding:16px 20px;">
+      <table class="goods-table">
+        <thead><tr><th>税种</th><th>税率</th><th>计税依据</th><th>估算税额</th><th>备注</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>关税</td>
+            <td>12%（最惠国）</td>
+            <td>CIF完税价格</td>
+            <td>约 USD 22,474 → RMB ~16.2万</td>
+            <td>中国-巴西有自贸协定？请确认是否适用协定税率</td>
+          </tr>
+          <tr>
+            <td>增值税</td>
+            <td>9%（农产品）</td>
+            <td>完税价格+关税</td>
+            <td>约 RMB ~14.8万</td>
+            <td>海关专用缴款书</td>
+          </tr>
+          <tr>
+            <td>查验费</td>
+            <td>—</td>
+            <td>实报实销</td>
+            <td>上海港约 1000-3000 元</td>
+            <td>如遇查验</td>
+          </tr>
+          <tr>
+            <td>换单费/港杂</td>
+            <td>—</td>
+            <td>实报实销</td>
+            <td>约 5000-8000 元</td>
+            <td>港口/船公司收取</td>
+          </tr>
+        </tbody>
+      </table>
+      <div style="margin-top:12px; font-size:12px; color:var(--muted);">
+        * 汇率按申报当日海关汇率计 | * 完税价格 = CFR价 + 保费 - 非应税项 | * 实际税款以海关核定为准
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== 6. 录入步骤指南 ====== -->
+  <div class="section">
+    <div class="section-title">🚀 六、单一窗口录入步骤</div>
+    <div style="padding:16px 20px; font-size:14px; line-height:2;">
+      <strong>1.</strong> 登录 <code>https://www.singlewindow.cn</code> → 选择「货物申报」→「进口报关单」<br>
+      <strong>2.</strong> 按下表逐项录入 <strong>表头信息</strong>（第一节数据）<br>
+      <strong>3.</strong> 录入 <strong>商品信息</strong>（第二节 9 项），每项录入后点击「暂存」<br>
+      <strong>4.</strong> 录入 <strong>集装箱信息</strong>（第三节）<br>
+      <strong>5.</strong> 上传 <strong>随附单证</strong>（第四节清单）<br>
+      <strong>6.</strong> 核对完毕后点击「申报」，等待海关审核回执<br>
+      <strong>7.</strong> 海关审结后打印报关单，安排缴税/查验/放行
+    </div>
+  </div>
+
+  <div style="text-align:center; padding:20px; color:var(--muted); font-size:12px;">
+    数据提取自 8 张原始单据 OCR 结果 | 生成时间: <span id="genTime"></span> | 请与原件核对后使用
+  </div>
+</div>
+
+<script>
+  document.getElementById('genTime').textContent = new Date().toLocaleString('zh-CN');
+
+  function copyAll() {
+    const sections = document.querySelectorAll('.section');
+    let text = '进口报关单录入数据 - 柜号 PCIU612641-8 提单 SAO600168300\n';
+    text += '='.repeat(60) + '\n\n';
+    sections.forEach(s => {
+      const title = s.querySelector('.section-title');
+      if (title) text += title.textContent.trim() + '\n' + '-'.repeat(40) + '\n';
+      const fields = s.querySelectorAll('.field');
+      fields.forEach(f => {
+        const label = f.querySelector('.label');
+        const value = f.querySelector('.value');
+        if (label && value) text += label.textContent.trim() + ': ' + value.textContent.trim() + '\n';
+      });
+      text += '\n';
+    });
+    navigator.clipboard.writeText(text).then(() => alert('✅ 已复制到剪贴板，可直接粘贴到记事本或微信'));
+  }
+
+  function exportCSV() {
+    const rows = [
+      ['项号','HS编码','商品名称','规格','净重KG','单价USD','总价USD','原产国','目的国','品牌','SIF','柜号'],
+      [1,'0202300090','冻去骨牛前颈肉','Frozen Boneless Beef Neck','7216.775','6.80','49074.07','巴西','中国','SUL BEEF','1206','PCIU612641-8'],
+      [2,'0202300090','冻去骨牛前嫩肩肉','Frozen Boneless Beef Chuck Tender','1044.270','6.80','7101.04','巴西','中国','SUL BEEF','1206','PCIU612641-8'],
+      [3,'0202300090','冻去骨牛前胸肉','Frozen Boneless Beef Brisket','3425.676','6.80','23294.60','巴西','中国','SUL BEEF','1206','PCIU612641-8'],
+      [4,'0202300090','冻去骨牛前肩胛肉','Frozen Boneless Beef Bolar Blade','2677.748','6.80','18208.69','巴西','中国','SUL BEEF','1206','PCIU612641-8'],
+      [5,'0202300090','冻去骨牛前牡蛎肉','Frozen Boneless Beef Oyster Blade','1831.822','6.80','12456.39','巴西','中国','SUL BEEF','1206','PCIU612641-8'],
+      [6,'0202300090','冻去骨牛前小腿肉','Frozen Boneless Beef Shin','2810.672','6.80','19112.57','巴西','中国','SUL BEEF','1206','PCIU612641-8'],
+      [7,'0202300090','冻去骨牛前肩盖肉','Frozen Boneless Beef Cap of Shoulder','1895.620','6.80','12890.22','巴西','中国','SUL BEEF','1206','PCIU612641-8'],
+      [8,'0202300090','冻去骨牛前肩卷肉','Frozen Boneless Beef Chuck Roll','5094.334','6.80','34641.47','巴西','中国','SUL BEEF','1206','PCIU612641-8'],
+      [9,'0202300090','冻去骨牛前肩肋肉','Frozen Boneless Beef Chuck Ribs','1544.524','6.80','10502.76','巴西','中国','SUL BEEF','1206','PCIU612641-8'],
+    ];
+    const csv = rows.map(r => r.join(',')).join('\n');
+    const blob = new Blob(['﻿' + csv], {type:'text/csv;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = '进口冻牛肉_报关商品明细_PCIU612641-8.csv';
+    a.click(); URL.revokeObjectURL(url);
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>冻品贷 — 客户申请追踪系统</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-alt: #f5f7fb;
+    --bg-dark: #0a1628;
+    --text: #1e293b;
+    --text-muted: #64748b;
+    --accent: #0077b6;
+    --accent-light: #00b4d8;
+    --accent-ice: #e0f2fe;
+    --gold: #c8960c;
+    --red: #ef4444;
+    --green: #10b981;
+    --orange: #f59e0b;
+    --border: #e2e8f0;
+    --radius: 10px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    color: var(--text);
+    line-height: 1.7;
+    background: var(--bg-alt);
+  }
+
+  /* ====== NAV ====== */
+  .nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(255,255,255,.94); backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-inner {
+    max-width: 1280px; margin: 0 auto; padding: 0 24px;
+    display: flex; align-items: center; justify-content: space-between; height: 56px;
+  }
+  .nav-logo { display: flex; align-items: center; gap: 10px; }
+  .nav-logo .icon { width: 34px; height: 34px; background: linear-gradient(135deg, var(--accent), var(--accent-light)); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 16px; font-weight: 700; }
+  .nav-logo .text { font-weight: 700; font-size: 17px; color: var(--bg-dark); }
+  .nav-tabs { display: flex; gap: 4px; list-style: none; }
+  .nav-tabs button {
+    padding: 7px 18px; border-radius: 6px; border: none; background: transparent;
+    font-size: 14px; font-weight: 500; color: var(--text-muted); cursor: pointer;
+    transition: all .2s;
+  }
+  .nav-tabs button:hover { background: var(--accent-ice); color: var(--accent); }
+  .nav-tabs button.active { background: var(--accent); color: #fff; }
+
+  /* ====== MAIN ====== */
+  .main { max-width: 1280px; margin: 0 auto; padding: 80px 24px 60px; }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* ====== DASHBOARD CARDS ====== */
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 28px; }
+  .stat-card {
+    background: #fff; border-radius: var(--radius); padding: 22px 24px;
+    border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,.03);
+  }
+  .stat-card .label { font-size: 13px; color: var(--text-muted); margin-bottom: 6px; }
+  .stat-card .num { font-size: 32px; font-weight: 800; }
+  .stat-card .sub { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+  .stat-card.accent .num { color: var(--accent); }
+  .stat-card.green .num { color: var(--green); }
+  .stat-card.orange .num { color: var(--orange); }
+  .stat-card.red .num { color: var(--red); }
+
+  /* ====== SECTION TITLE ====== */
+  .section-title { font-size: 20px; font-weight: 700; margin-bottom: 16px; color: var(--bg-dark); display: flex; align-items: center; gap: 8px; }
+  .section-title .badge { font-size: 12px; font-weight: 500; padding: 3px 10px; border-radius: 20px; }
+  .badge-ccb { background: #dbeafe; color: #1d4ed8; }
+  .badge-psbc { background: #fef3c7; color: #b45309; }
+
+  /* ====== TABLE ====== */
+  .table-wrap {
+    background: #fff; border-radius: var(--radius); border: 1px solid var(--border);
+    overflow-x: auto; box-shadow: 0 1px 3px rgba(0,0,0,.03);
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th { background: var(--bg-alt); font-weight: 600; color: var(--text-muted); text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  td { padding: 11px 14px; border-bottom: 1px solid var(--border); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #fafcff; }
+
+  /* ====== STATUS BADGES ====== */
+  .status {
+    display: inline-block; padding: 3px 10px; border-radius: 20px;
+    font-size: 12px; font-weight: 600;
+  }
+  .status-submitted { background: #e0f2fe; color: #0369a1; }
+  .status-qualifying { background: #fef3c7; color: #92400e; }
+  .status-bank-review { background: #ede9fe; color: #6d28d9; }
+  .status-approved { background: #dcfce7; color: #166534; }
+  .status-loaned { background: #d1fae5; color: #065f46; }
+  .status-repaying { background: #cffafe; color: #0e7490; }
+  .status-closed { background: #f1f5f9; color: #475569; }
+  .status-rejected { background: #fee2e2; color: #991b1b; }
+
+  /* ====== BUTTONS ====== */
+  .btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 8px 16px; border-radius: 6px; border: none;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+    transition: all .2s;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #005f8c; }
+  .btn-outline { background: #fff; color: var(--accent); border: 1px solid var(--accent); }
+  .btn-outline:hover { background: var(--accent-ice); }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .btn-danger { background: #fff; color: var(--red); border: 1px solid var(--red); }
+  .btn-danger:hover { background: #fee2e2; }
+  .btn-green { background: var(--green); color: #fff; }
+  .btn-green:hover { background: #059669; }
+
+  .actions-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; align-items: center; }
+
+  /* ====== MODAL ====== */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; z-index: 200;
+    background: rgba(0,0,0,.35); align-items: center; justify-content: center;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: #fff; border-radius: 14px; padding: 32px; max-width: 620px; width: 94%;
+    max-height: 85vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,.12);
+  }
+  .modal h2 { font-size: 20px; margin-bottom: 20px; color: var(--bg-dark); }
+  .form-group { margin-bottom: 14px; }
+  .form-group label { display: block; font-size: 13px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; }
+  .form-group input, .form-group select, .form-group textarea {
+    width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 6px;
+    font-size: 14px; font-family: inherit;
+  }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+    outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ice);
+  }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+  /* ====== RATE TABLE ====== */
+  .rate-card {
+    background: #fff; border-radius: var(--radius); border: 1px solid var(--border);
+    padding: 20px; margin-bottom: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.03);
+  }
+  .rate-card.highlight { border-color: var(--accent); border-width: 2px; background: #f8faff; }
+  .rate-card .rc-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .rate-card .rc-name { font-size: 17px; font-weight: 700; }
+  .rate-card .rc-rate { font-size: 26px; font-weight: 800; color: var(--accent); }
+  .rate-card .rc-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; font-size: 13px; color: var(--text-muted); }
+  .rate-card .rc-details span { font-weight: 600; color: var(--text); }
+
+  /* ====== QUALIFICATION CHECKLIST ====== */
+  .checklist { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 8px; }
+  .check-item { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: #fff; border-radius: 6px; border: 1px solid var(--border); font-size: 13px; }
+  .check-item .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .dot-pass { background: var(--green); }
+  .dot-fail { background: var(--red); }
+  .dot-warn { background: var(--orange); }
+
+  /* ====== SEARCH & FILTER ====== */
+  .search-bar {
+    display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+  }
+  .search-bar input, .search-bar select {
+    padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px;
+  }
+  .search-bar input { width: 240px; }
+  .search-bar input:focus, .search-bar select:focus { outline: none; border-color: var(--accent); }
+
+  .empty-state { text-align: center; padding: 48px 20px; color: var(--text-muted); }
+  .empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+
+  /* ====== PROGRESS TRACKER ====== */
+  .progress-track {
+    display: flex; align-items: center; gap: 0; flex-wrap: wrap;
+  }
+  .progress-step {
+    display: flex; align-items: center; gap: 6px; font-size: 12px;
+    padding: 5px 10px; border-radius: 20px; background: #f1f5f9; color: var(--text-muted);
+  }
+  .progress-step.done { background: #dcfce7; color: #166534; }
+  .progress-step.current { background: var(--accent-ice); color: var(--accent); font-weight: 700; }
+  .progress-step.rejected-step { background: #fee2e2; color: #991b1b; }
+  .progress-arrow { color: var(--border); margin: 0 2px; font-size: 14px; }
+
+  /* ====== TOAST ====== */
+  .toast {
+    position: fixed; bottom: 24px; right: 24px; z-index: 300;
+    background: var(--bg-dark); color: #fff; padding: 12px 20px; border-radius: 8px;
+    font-size: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.18);
+    opacity: 0; transform: translateY(10px); transition: all .3s;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 768px) {
+    .form-row { grid-template-columns: 1fr; }
+    .nav-tabs button { padding: 6px 12px; font-size: 12px; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<!-- ====== NAVIGATION ====== -->
+<nav class="nav">
+  <div class="nav-inner">
+    <div class="nav-logo">
+      <span class="icon">❄️</span>
+      <span class="text">冻品贷 · 申请追踪</span>
+    </div>
+    <ul class="nav-tabs" id="navTabs">
+      <li><button data-page="dashboard" class="active">📊 看板</button></li>
+      <li><button data-page="customers">👥 客户管理</button></li>
+      <li><button data-page="applications">📋 申请追踪</button></li>
+      <li><button data-page="rates">💰 利率对比</button></li>
+      <li><button data-page="qualification">✅ 准入规则</button></li>
+    </ul>
+  </div>
+</nav>
+
+<!-- ====== MAIN CONTENT ====== -->
+<div class="main">
+
+  <!-- ============ DASHBOARD ============ -->
+  <section class="page active" id="page-dashboard">
+    <div class="stats-grid" id="dashStats"></div>
+
+    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:20px; margin-top:8px;">
+      <div class="table-wrap" style="grid-column: 1 / -1;">
+        <div class="section-title" style="padding:16px 16px 0;">📋 最近申请</div>
+        <div id="dashRecentTable"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CUSTOMERS ============ -->
+  <section class="page" id="page-customers">
+    <div class="actions-row">
+      <div class="search-bar" style="flex:1;">
+        <input type="text" id="custSearch" placeholder="搜索客户名称 / 公司..." oninput="renderCustomers()">
+        <select id="custBankFilter" onchange="renderCustomers()">
+          <option value="all">全部银行</option>
+          <option value="建行">建行</option>
+          <option value="邮储">邮储</option>
+          <option value="自有资金">自有资金</option>
+        </select>
+        <select id="custQualFilter" onchange="renderCustomers()">
+          <option value="all">全部资质</option>
+          <option value="已通过">✅ 已通过</option>
+          <option value="审核中">⏳ 审核中</option>
+          <option value="未通过">❌ 未通过</option>
+          <option value="待审核">📝 待审核</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" onclick="openCustomerModal()">＋ 新增客户</button>
+      <button class="btn btn-outline btn-sm" onclick="exportData('customers')">📥 导出</button>
+    </div>
+    <div class="table-wrap" id="custTable"></div>
+  </section>
+
+  <!-- ============ APPLICATIONS ============ -->
+  <section class="page" id="page-applications">
+    <div class="actions-row">
+      <div class="search-bar" style="flex:1;">
+        <input type="text" id="appSearch" placeholder="搜索客户 / 申请编号..." oninput="renderApplications()">
+        <select id="appStatusFilter" onchange="renderApplications()">
+          <option value="all">全部状态</option>
+          <option value="已提交">📤 已提交</option>
+          <option value="资质审核中">⏳ 资质审核中</option>
+          <option value="银行审批中">🏦 银行审批中</option>
+          <option value="已批复">✅ 已批复</option>
+          <option value="已放款">💰 已放款</option>
+          <option value="还款中">📅 还款中</option>
+          <option value="已结清">🏁 已结清</option>
+          <option value="已拒绝">❌ 已拒绝</option>
+        </select>
+        <select id="appBankFilter" onchange="renderApplications()">
+          <option value="all">全部银行</option>
+          <option value="建行">建行</option>
+          <option value="邮储">邮储</option>
+          <option value="自有资金">自有资金</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" onclick="openApplicationModal()">＋ 新增申请</button>
+      <button class="btn btn-outline btn-sm" onclick="exportData('applications')">📥 导出</button>
+    </div>
+    <div class="table-wrap" id="appTable"></div>
+  </section>
+
+  <!-- ============ RATES ============ -->
+  <section class="page" id="page-rates">
+    <div class="section-title">🏦 融资渠道利率对比</div>
+    <div id="rateCards"></div>
+
+    <div class="section-title" style="margin-top:32px;">🧮 费用试算</div>
+    <div class="table-wrap" style="margin-bottom:16px;">
+      <div style="padding:24px;">
+        <div class="form-row" style="margin-bottom:16px;">
+          <div class="form-group">
+            <label>货值（万元）</label>
+            <input type="number" id="calcValue" value="500" oninput="runCalculation()" style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:6px;font-size:14px;">
+          </div>
+          <div class="form-group">
+            <label>融资期限（天）</label>
+            <input type="number" id="calcDays" value="120" oninput="runCalculation()" style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:6px;font-size:14px;">
+          </div>
+          <div class="form-group">
+            <label>保证金比例（%）</label>
+            <input type="number" id="calcMargin" value="10" oninput="runCalculation()" style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:6px;font-size:14px;">
+          </div>
+        </div>
+        <div id="calcResults" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:12px;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ QUALIFICATION ============ -->
+  <section class="page" id="page-qualification">
+    <div class="section-title">
+      🏦 建行冻品云贷 <span class="badge badge-ccb">准入规则</span>
+    </div>
+    <div class="checklist" id="ccbRules"></div>
+
+    <div class="section-title" style="margin-top:28px;">
+      📮 邮储冻品云贷 <span class="badge badge-psbc">准入规则</span>
+    </div>
+    <div class="checklist" id="psbcRules"></div>
+
+    <div class="section-title" style="margin-top:28px;">🔍 客户资质快查</div>
+    <div style="background:#fff;border-radius:var(--radius);border:1px solid var(--border);padding:20px;">
+      <div class="form-row" style="margin-bottom:12px;">
+        <div class="form-group">
+          <label>选择客户</label>
+          <select id="qualCheckCustomer" onchange="runQualCheck()" style="width:100%;padding:9px;border:1px solid var(--border);border-radius:6px;">
+            <option value="">-- 请选择 --</option>
+          </select>
+        </div>
+      </div>
+      <div id="qualCheckResult"></div>
+    </div>
+  </section>
+</div>
+
+<!-- ====== CUSTOMER MODAL ====== -->
+<div class="modal-overlay" id="customerModal">
+  <div class="modal">
+    <h2 id="customerModalTitle">新增客户</h2>
+    <form id="customerForm" onsubmit="saveCustomer(event)">
+      <input type="hidden" id="custEditId">
+      <div class="form-row">
+        <div class="form-group"><label>客户姓名 *</label><input type="text" id="custName" required></div>
+        <div class="form-group"><label>公司名称 *</label><input type="text" id="custCompany" required></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>手机号码 *</label><input type="tel" id="custPhone" required></div>
+        <div class="form-group"><label>意向银行</label><select id="custBank"><option>建行</option><option>邮储</option><option>自有资金</option><option>未定</option></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>公司成立时间</label><input type="text" id="custEstablished" placeholder="如：2023年5月 / 2年+"></div>
+        <div class="form-group"><label>年进口量（柜）</label><input type="number" id="custAnnualVolume" placeholder="如：50" min="0"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>经营品类</label><input type="text" id="custCategory" placeholder="如：牛肉、猪肉、禽类"></div>
+        <div class="form-group"><label>申请额度（万元）</label><input type="number" id="custQuota" placeholder="如：500" min="0"></div>
+      </div>
+      <div class="form-group"><label>资质状态</label><select id="custQualStatus"><option>待审核</option><option>审核中</option><option>已通过</option><option>未通过</option></select></div>
+      <div class="form-group"><label>备注</label><textarea id="custNotes" rows="2" placeholder="征信情况、诉讼情况等..."></textarea></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" onclick="closeModal('customerModal')">取消</button>
+        <button type="submit" class="btn btn-primary">💾 保存</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ====== APPLICATION MODAL ====== -->
+<div class="modal-overlay" id="applicationModal">
+  <div class="modal">
+    <h2 id="applicationModalTitle">新增申请</h2>
+    <form id="applicationForm" onsubmit="saveApplication(event)">
+      <input type="hidden" id="appEditId">
+      <div class="form-row">
+        <div class="form-group"><label>客户 *</label><select id="appCustomer" required></select></div>
+        <div class="form-group"><label>融资银行 *</label><select id="appBank" required><option>建行</option><option>邮储</option><option>自有资金</option></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>申请额度（万元）*</label><input type="number" id="appAmount" required min="1"></div>
+        <div class="form-group"><label>融资期限（天）*</label><input type="number" id="appTerm" required min="1" value="120"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>货物品名</label><input type="text" id="appGoods" placeholder="如：冷冻牛肉"></div>
+        <div class="form-group"><label>柜量</label><input type="number" id="appContainers" placeholder="如：5" min="1"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>申请状态 *</label><select id="appStatus" required>
+          <option>已提交</option><option>资质审核中</option><option>银行审批中</option>
+          <option>已批复</option><option>已放款</option><option>还款中</option>
+          <option>已结清</option><option>已拒绝</option>
+        </select></div>
+        <div class="form-group"><label>申请日期</label><input type="date" id="appDate"></div>
+      </div>
+      <div class="form-group"><label>备注</label><textarea id="appNotes" rows="2" placeholder="审批意见、放款日期等..."></textarea></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" onclick="closeModal('applicationModal')">取消</button>
+        <button type="submit" class="btn btn-primary">💾 保存</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ====== TOAST ====== -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ==============================
+//  DATA STORE (localStorage)
+// ==============================
+const STORAGE_KEY_CUST = 'dpd_customers';
+const STORAGE_KEY_APP  = 'dpd_applications';
+
+function loadData(key, fallback) {
+  try { const d = localStorage.getItem(key); return d ? JSON.parse(d) : fallback; }
+  catch(e) { return fallback; }
+}
+function saveData(key, data) { localStorage.setItem(key, JSON.stringify(data)); }
+
+// Default demo data
+const defaultCustomers = [
+  { id:'c1', name:'张伟', company:'北京博龙福海商贸有限公司', phone:'138****6789', bank:'建行', established:'5年', annualVolume:120, category:'牛肉、猪肉', quota:800, qualStatus:'已通过', notes:'征信良好，无逾期记录，公司经营5年以上', createdAt:'2025-01-15' },
+  { id:'c2', name:'李芳', company:'杭州大希地食品有限公司', phone:'139****8901', bank:'邮储', established:'3年', annualVolume:80, category:'禽类、水产', quota:500, qualStatus:'已通过', notes:'邮储老客户，合作半年以上', createdAt:'2025-02-20' },
+  { id:'c3', name:'王强', company:'郑州锅圈进出口贸易有限公司', phone:'137****2345', bank:'建行', established:'8年', annualVolume:200, category:'牛肉、羊肉', quota:1000, qualStatus:'已通过', notes:'大客户，年进口量200柜+', createdAt:'2025-03-01' },
+  { id:'c4', name:'赵雪梅', company:'贵州黔康食品有限公司', phone:'136****5678', bank:'建行', established:'1.5年', annualVolume:30, category:'猪肉', quota:300, qualStatus:'审核中', notes:'公司成立不足2年，需额外担保', createdAt:'2025-04-10' },
+  { id:'c5', name:'陈建国', company:'安徽安粮进出口有限公司', phone:'135****7890', bank:'邮储', established:'6年', annualVolume:150, category:'牛肉、禽类', quota:600, qualStatus:'已通过', notes:'', createdAt:'2025-05-05' },
+];
+const defaultApplications = [
+  { id:'a1', customerId:'c3', customerName:'王强', company:'郑州锅圈进出口贸易有限公司', bank:'建行', amount:800, term:120, goods:'冷冻牛肉', containers:10, status:'已放款', date:'2025-03-05', notes:'建行冻品云贷，利率4.45%，已放款至监管账户' },
+  { id:'a2', customerId:'c2', customerName:'李芳', company:'杭州大希地食品有限公司', bank:'邮储', amount:300, term:150, goods:'冷冻鸡爪', containers:5, status:'还款中', date:'2025-03-15', notes:'邮储E贷，综合费率4.45%，已还款2期' },
+  { id:'a3', customerId:'c1', customerName:'张伟', company:'北京博龙福海商贸有限公司', bank:'建行', amount:500, term:120, goods:'冷冻牛肉', containers:6, status:'银行审批中', date:'2025-04-20', notes:'材料齐全，等待银行终审' },
+  { id:'a4', customerId:'c4', customerName:'赵雪梅', company:'贵州黔康食品有限公司', bank:'建行', amount:200, term:90, goods:'冷冻猪肉', containers:3, status:'资质审核中', date:'2025-05-10', notes:'公司成立1.5年，需补充担保材料' },
+  { id:'a5', customerId:'c5', customerName:'陈建国', company:'安徽安粮进出口有限公司', bank:'邮储', amount:450, term:120, goods:'冷冻牛肉', containers:7, status:'已批复', date:'2025-05-22', notes:'已批复，等待客户确认放款' },
+];
+
+let customers = loadData(STORAGE_KEY_CUST, defaultCustomers);
+let applications = loadData(STORAGE_KEY_APP, defaultApplications);
+
+function saveAll() {
+  saveData(STORAGE_KEY_CUST, customers);
+  saveData(STORAGE_KEY_APP, applications);
+}
+
+// ==============================
+//  NAVIGATION
+// ==============================
+document.getElementById('navTabs').addEventListener('click', function(e) {
+  if (e.target.tagName === 'BUTTON') {
+    document.querySelectorAll('#navTabs button').forEach(b => b.classList.remove('active'));
+    e.target.classList.add('active');
+    const page = e.target.dataset.page;
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById('page-' + page).classList.add('active');
+    if (page === 'dashboard') renderDashboard();
+    if (page === 'customers') renderCustomers();
+    if (page === 'applications') renderApplications();
+    if (page === 'rates') renderRates();
+    if (page === 'qualification') renderQualification();
+  }
+});
+
+// ==============================
+//  TOAST
+// ==============================
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// ==============================
+//  MODAL HELPERS
+// ==============================
+function openModal(id) { document.getElementById(id).classList.add('show'); }
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+document.querySelectorAll('.modal-overlay').forEach(ov => {
+  ov.addEventListener('click', function(e) { if (e.target === this) this.classList.remove('show'); });
+});
+
+// ==============================
+//  DASHBOARD
+// ==============================
+function renderDashboard() {
+  const totalCust = customers.length;
+  const qualPassed = customers.filter(c => c.qualStatus === '已通过').length;
+  const totalApps = applications.length;
+  const statusCount = {};
+  applications.forEach(a => { statusCount[a.status] = (statusCount[a.status]||0)+1; });
+  const approved = (statusCount['已批复']||0) + (statusCount['已放款']||0) + (statusCount['还款中']||0);
+  const rejected = statusCount['已拒绝']||0;
+  const totalAmount = applications.filter(a => a.status !== '已拒绝').reduce((s,a) => s + (parseFloat(a.amount)||0), 0);
+  const loanedAmount = applications.filter(a => ['已放款','还款中'].includes(a.status)).reduce((s,a) => s + (parseFloat(a.amount)||0), 0);
+
+  document.getElementById('dashStats').innerHTML = `
+    <div class="stat-card accent"><div class="label">👥 客户总数</div><div class="num">${totalCust}</div><div class="sub">已通过资质 ${qualPassed} 人</div></div>
+    <div class="stat-card"><div class="label">📋 申请总数</div><div class="num">${totalApps}</div><div class="sub">进行中 ${totalApps - rejected - (statusCount['已结清']||0)} 笔</div></div>
+    <div class="stat-card green"><div class="label">✅ 已批复/放款</div><div class="num">${approved}</div><div class="sub">批复金额 ${totalAmount.toFixed(0)} 万元</div></div>
+    <div class="stat-card orange"><div class="label">💰 在贷余额</div><div class="num">${loanedAmount.toFixed(0)}<span style="font-size:16px;font-weight:500;"> 万</span></div><div class="sub">已放款未结清</div></div>
+    <div class="stat-card red"><div class="label">❌ 已拒绝</div><div class="num">${rejected}</div><div class="sub"></div></div>
+  `;
+
+  const recent = [...applications].sort((a,b) => (b.date||'').localeCompare(a.date||'')).slice(0, 8);
+  let rows = recent.map(a => {
+    const statusCls = getStatusClass(a.status);
+    const progressHtml = renderProgress(a.status);
+    return `<tr>
+      <td><strong>${a.customerName}</strong></td>
+      <td>${a.company}</td>
+      <td>${a.bank}</td>
+      <td>${a.amount} 万 / ${a.term}天</td>
+      <td><span class="status ${statusCls}">${a.status}</span></td>
+      <td>${progressHtml}</td>
+      <td>${a.date||''}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('dashRecentTable').innerHTML = `
+    <table>
+      <thead><tr><th>客户</th><th>公司</th><th>银行</th><th>额度/期限</th><th>状态</th><th>进度</th><th>日期</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="7" class="empty-state">暂无申请记录</td></tr>'}</tbody>
+    </table>`;
+}
+
+function getStatusClass(status) {
+  const map = { '已提交':'status-submitted', '资质审核中':'status-qualifying', '银行审批中':'status-bank-review', '已批复':'status-approved', '已放款':'status-loaned', '还款中':'status-repaying', '已结清':'status-closed', '已拒绝':'status-rejected' };
+  return map[status] || '';
+}
+
+const progressSteps = ['已提交', '资质审核中', '银行审批中', '已批复', '已放款', '还款中', '已结清'];
+function renderProgress(status) {
+  if (status === '已拒绝') return '<span class="progress-step rejected-step">❌ 已拒绝</span>';
+  const idx = progressSteps.indexOf(status);
+  return progressSteps.map((s, i) => {
+    let cls = '';
+    if (i < idx) cls = 'done';
+    else if (i === idx) cls = 'current';
+    const arrow = i < progressSteps.length - 1 ? '<span class="progress-arrow">→</span>' : '';
+    return `<span class="progress-step ${cls}">${i < idx ? '✓' : ''} ${s}</span>${arrow}`;
+  }).join('');
+}
+
+// ==============================
+//  CUSTOMERS
+// ==============================
+function renderCustomers() {
+  const search = (document.getElementById('custSearch')?.value || '').toLowerCase();
+  const bankFilter = document.getElementById('custBankFilter')?.value || 'all';
+  const qualFilter = document.getElementById('custQualFilter')?.value || 'all';
+
+  let filtered = customers;
+  if (search) filtered = filtered.filter(c => (c.name+c.company+c.phone).toLowerCase().includes(search));
+  if (bankFilter !== 'all') filtered = filtered.filter(c => c.bank === bankFilter);
+  if (qualFilter !== 'all') filtered = filtered.filter(c => c.qualStatus === qualFilter);
+
+  const rows = filtered.map(c => {
+    const qCls = { '已通过': 'status-approved', '审核中': 'status-qualifying', '未通过': 'status-rejected', '待审核': 'status-submitted' }[c.qualStatus] || '';
+    return `<tr>
+      <td><strong>${c.name}</strong></td>
+      <td>${c.company}</td>
+      <td>${c.phone}</td>
+      <td>${c.bank}</td>
+      <td>${c.established}</td>
+      <td>${c.annualVolume || '-'} 柜</td>
+      <td>${c.quota || '-'} 万</td>
+      <td><span class="status ${qCls}">${c.qualStatus}</span></td>
+      <td>
+        <button class="btn btn-outline btn-sm" onclick="editCustomer('${c.id}')">✏️</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteCustomer('${c.id}')">🗑️</button>
+      </td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('custTable').innerHTML = `
+    <table>
+      <thead><tr><th>姓名</th><th>公司</th><th>手机</th><th>意向银行</th><th>成立时间</th><th>年进口量</th><th>申请额度</th><th>资质</th><th>操作</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="9" class="empty-state">暂无客户数据</td></tr>'}</tbody>
+    </table>`;
+}
+
+function openCustomerModal(editId) {
+  document.getElementById('customerModalTitle').textContent = editId ? '编辑客户' : '新增客户';
+  document.getElementById('custEditId').value = editId || '';
+  if (editId) {
+    const c = customers.find(x => x.id === editId);
+    if (c) {
+      document.getElementById('custName').value = c.name;
+      document.getElementById('custCompany').value = c.company;
+      document.getElementById('custPhone').value = c.phone;
+      document.getElementById('custBank').value = c.bank;
+      document.getElementById('custEstablished').value = c.established || '';
+      document.getElementById('custAnnualVolume').value = c.annualVolume || '';
+      document.getElementById('custCategory').value = c.category || '';
+      document.getElementById('custQuota').value = c.quota || '';
+      document.getElementById('custQualStatus').value = c.qualStatus || '待审核';
+      document.getElementById('custNotes').value = c.notes || '';
+    }
+  } else {
+    document.getElementById('customerForm').reset();
+    document.getElementById('custEditId').value = '';
+  }
+  openModal('customerModal');
+}
+
+function editCustomer(id) { openCustomerModal(id); }
+
+function saveCustomer(e) {
+  e.preventDefault();
+  const editId = document.getElementById('custEditId').value;
+  const data = {
+    id: editId || 'c' + Date.now(),
+    name: document.getElementById('custName').value.trim(),
+    company: document.getElementById('custCompany').value.trim(),
+    phone: document.getElementById('custPhone').value.trim(),
+    bank: document.getElementById('custBank').value,
+    established: document.getElementById('custEstablished').value.trim(),
+    annualVolume: parseInt(document.getElementById('custAnnualVolume').value) || 0,
+    category: document.getElementById('custCategory').value.trim(),
+    quota: parseInt(document.getElementById('custQuota').value) || 0,
+    qualStatus: document.getElementById('custQualStatus').value,
+    notes: document.getElementById('custNotes').value.trim(),
+    createdAt: editId ? (customers.find(c => c.id === editId)?.createdAt || '') : new Date().toISOString().slice(0,10)
+  };
+
+  if (editId) {
+    const idx = customers.findIndex(c => c.id === editId);
+    if (idx >= 0) customers[idx] = data;
+  } else {
+    customers.push(data);
+  }
+  saveAll();
+  closeModal('customerModal');
+  renderCustomers();
+  if (document.getElementById('page-dashboard').classList.contains('active')) renderDashboard();
+  showToast(editId ? '✅ 客户已更新' : '✅ 客户已添加');
+}
+
+function deleteCustomer(id) {
+  const c = customers.find(x => x.id === id);
+  if (!c) return;
+  if (!confirm(`确定删除客户「${c.name} - ${c.company}」吗？\n（关联的申请记录不会被删除）`)) return;
+  customers = customers.filter(x => x.id !== id);
+  saveAll();
+  renderCustomers();
+  if (document.getElementById('page-dashboard').classList.contains('active')) renderDashboard();
+  showToast('🗑️ 客户已删除');
+}
+
+// ==============================
+//  APPLICATIONS
+// ==============================
+function renderApplications() {
+  const search = (document.getElementById('appSearch')?.value || '').toLowerCase();
+  const statusFilter = document.getElementById('appStatusFilter')?.value || 'all';
+  const bankFilter = document.getElementById('appBankFilter')?.value || 'all';
+
+  let filtered = applications;
+  if (search) filtered = filtered.filter(a => (a.customerName+a.company+a.id).toLowerCase().includes(search));
+  if (statusFilter !== 'all') filtered = filtered.filter(a => a.status === statusFilter);
+  if (bankFilter !== 'all') filtered = filtered.filter(a => a.bank === bankFilter);
+
+  const rows = filtered.map(a => {
+    const statusCls = getStatusClass(a.status);
+    return `<tr>
+      <td><strong>${a.customerName}</strong></td>
+      <td>${a.company}</td>
+      <td>${a.bank}</td>
+      <td>${a.amount} 万</td>
+      <td>${a.term} 天</td>
+      <td>${a.goods||'-'}</td>
+      <td>${a.containers||'-'} 柜</td>
+      <td><span class="status ${statusCls}">${a.status}</span></td>
+      <td>${renderProgress(a.status)}</td>
+      <td>${a.date||''}</td>
+      <td>
+        <button class="btn btn-outline btn-sm" onclick="editApplication('${a.id}')">✏️</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteApplication('${a.id}')">🗑️</button>
+        ${getNextActionBtn(a)}
+      </td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('appTable').innerHTML = `
+    <table>
+      <thead><tr><th>客户</th><th>公司</th><th>银行</th><th>额度</th><th>期限</th><th>品名</th><th>柜量</th><th>状态</th><th>进度</th><th>日期</th><th>操作</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="11" class="empty-state">暂无申请记录</td></tr>'}</tbody>
+    </table>`;
+}
+
+function getNextActionBtn(a) {
+  if (a.status === '已提交') return `<button class="btn btn-sm btn-outline" onclick="advanceStatus('${a.id}','资质审核中')">→ 审核</button>`;
+  if (a.status === '资质审核中') return `<button class="btn btn-sm btn-outline" onclick="advanceStatus('${a.id}','银行审批中')">→ 送审</button>`;
+  if (a.status === '银行审批中') return `<button class="btn btn-sm btn-green" onclick="advanceStatus('${a.id}','已批复')">✓ 批复</button>`;
+  if (a.status === '已批复') return `<button class="btn btn-sm btn-primary" onclick="advanceStatus('${a.id}','已放款')">💰 放款</button>`;
+  if (a.status === '已放款') return `<button class="btn btn-sm btn-outline" onclick="advanceStatus('${a.id}','还款中')">📅 开始还款</button>`;
+  if (a.status === '还款中') return `<button class="btn btn-sm btn-green" onclick="advanceStatus('${a.id}','已结清')">🏁 结清</button>`;
+  return '';
+}
+
+function advanceStatus(id, newStatus) {
+  const a = applications.find(x => x.id === id);
+  if (!a) return;
+  if (newStatus === '已拒绝' && !confirm(`确认拒绝「${a.customerName}」的申请吗？`)) return;
+  a.status = newStatus;
+  saveAll();
+  renderApplications();
+  if (document.getElementById('page-dashboard').classList.contains('active')) renderDashboard();
+  showToast(`📌 状态已更新为：${newStatus}`);
+}
+
+function openApplicationModal(editId) {
+  // Populate customer dropdown
+  const sel = document.getElementById('appCustomer');
+  sel.innerHTML = customers.map(c => `<option value="${c.id}">${c.name} — ${c.company}</option>`).join('');
+
+  document.getElementById('applicationModalTitle').textContent = editId ? '编辑申请' : '新增申请';
+  document.getElementById('appEditId').value = editId || '';
+  if (editId) {
+    const a = applications.find(x => x.id === editId);
+    if (a) {
+      document.getElementById('appCustomer').value = a.customerId;
+      document.getElementById('appBank').value = a.bank;
+      document.getElementById('appAmount').value = a.amount;
+      document.getElementById('appTerm').value = a.term;
+      document.getElementById('appGoods').value = a.goods || '';
+      document.getElementById('appContainers').value = a.containers || '';
+      document.getElementById('appStatus').value = a.status;
+      document.getElementById('appDate').value = a.date || '';
+      document.getElementById('appNotes').value = a.notes || '';
+    }
+  } else {
+    document.getElementById('applicationForm').reset();
+    document.getElementById('appEditId').value = '';
+    document.getElementById('appDate').value = new Date().toISOString().slice(0,10);
+  }
+  openModal('applicationModal');
+}
+
+function editApplication(id) { openApplicationModal(id); }
+
+function saveApplication(e) {
+  e.preventDefault();
+  const editId = document.getElementById('appEditId').value;
+  const custId = document.getElementById('appCustomer').value;
+  const cust = customers.find(c => c.id === custId);
+  const data = {
+    id: editId || 'a' + Date.now(),
+    customerId: custId,
+    customerName: cust ? cust.name : '',
+    company: cust ? cust.company : '',
+    bank: document.getElementById('appBank').value,
+    amount: parseInt(document.getElementById('appAmount').value) || 0,
+    term: parseInt(document.getElementById('appTerm').value) || 0,
+    goods: document.getElementById('appGoods').value.trim(),
+    containers: parseInt(document.getElementById('appContainers').value) || 0,
+    status: document.getElementById('appStatus').value,
+    date: document.getElementById('appDate').value,
+    notes: document.getElementById('appNotes').value.trim()
+  };
+
+  if (editId) {
+    const idx = applications.findIndex(a => a.id === editId);
+    if (idx >= 0) applications[idx] = data;
+  } else {
+    applications.push(data);
+  }
+  saveAll();
+  closeModal('applicationModal');
+  renderApplications();
+  if (document.getElementById('page-dashboard').classList.contains('active')) renderDashboard();
+  showToast(editId ? '✅ 申请已更新' : '✅ 申请已创建');
+}
+
+function deleteApplication(id) {
+  const a = applications.find(x => x.id === id);
+  if (!a) return;
+  if (!confirm(`确定删除「${a.customerName}」的申请记录吗？`)) return;
+  applications = applications.filter(x => x.id !== id);
+  saveAll();
+  renderApplications();
+  if (document.getElementById('page-dashboard').classList.contains('active')) renderDashboard();
+  showToast('🗑️ 申请已删除');
+}
+
+// ==============================
+//  RATES
+// ==============================
+const rateSources = [
+  {
+    name: '上远 · 建行冻品云贷',
+    tag: '建行',
+    highlight: true,
+    rate: '4.45%',
+    rateDesc: '年化综合费率',
+    details: [
+      { label: '平台总额度', value: '3 亿' },
+      { label: '单户最高额度', value: '1000 万' },
+      { label: '融资期限', value: '最长 120 天（4个月）' },
+      { label: '垫资范围', value: '尾款 + 税款（不含头款）' },
+      { label: '保证金', value: '贷款金额 10%（最低10万）' },
+      { label: '适用场景', value: '到港后清关、完税' },
+      { label: '准入要求', value: '公司成立1年+，无当前逾期，半年查询≤6次' },
+    ]
+  },
+  {
+    name: '上远 · 邮储冻品E贷',
+    tag: '邮储',
+    highlight: true,
+    rate: '4.45%',
+    rateDesc: '3.95%（银行）+ 0.5%（平台服务费）',
+    details: [
+      { label: '单户最高额度', value: '1000 万' },
+      { label: '融资期限', value: '最长 180 天（6个月）' },
+      { label: '垫资范围', value: '头款（10%）+ 尾款 + 税款' },
+      { label: '保证金', value: '贷款余额 5%' },
+      { label: '平台要求', value: '合作6个月+，近12月4笔+交易，量300万+' },
+      { label: '适用场景', value: '全链条垫资（含预付头款）' },
+      { label: '特点', value: '可垫头款，期限更长' },
+    ]
+  },
+  {
+    name: '上远 · 自有资金',
+    tag: '自有资金',
+    highlight: false,
+    rate: '7.0%',
+    rateDesc: '年化',
+    details: [
+      { label: '垫资范围', value: '头款 + 尾款 + 税款（全链条）' },
+      { label: '融资期限', value: '灵活协商' },
+      { label: '适用场景', value: '银行审批未通过时备用' },
+      { label: '特点', value: '审批快，门槛低，但成本高' },
+    ]
+  },
+  {
+    name: '供销农产品',
+    tag: '供销',
+    highlight: false,
+    rate: '~5.0%',
+    rateDesc: '综合年化（估算）',
+    details: [
+      { label: '融资期限', value: '90-120 天' },
+      { label: '适用场景', value: '替代性融资渠道' },
+      { label: '特点', value: '供销系统背景，适合农产品' },
+    ]
+  },
+  {
+    name: '湖南鲲鸿',
+    tag: '鲲鸿',
+    highlight: false,
+    rate: '~5.5%',
+    rateDesc: '综合年化（估算）',
+    details: [
+      { label: '融资期限', value: '90-120 天' },
+      { label: '适用场景', value: '替代性融资渠道' },
+      { label: '特点', value: '区域性融资平台' },
+    ]
+  },
+  {
+    name: '久创 / 优合',
+    tag: '第三方',
+    highlight: false,
+    rate: '~6.0-8.0%',
+    rateDesc: '综合年化（估算）',
+    details: [
+      { label: '融资期限', value: '60-120 天' },
+      { label: '适用场景', value: '第三方垫资' },
+      { label: '特点', value: '审批灵活，但费率较高' },
+    ]
+  },
+];
+
+function renderRates() {
+  document.getElementById('rateCards').innerHTML = rateSources.map(r => `
+    <div class="rate-card ${r.highlight ? 'highlight' : ''}">
+      <div class="rc-header">
+        <div>
+          <span class="rc-name">${r.name}</span>
+          ${r.highlight ? '<span style="font-size:11px;background:var(--accent-ice);color:var(--accent);padding:2px 8px;border-radius:10px;margin-left:8px;">推荐</span>' : ''}
+        </div>
+        <div style="text-align:right;">
+          <div class="rc-rate">${r.rate}</div>
+          <div style="font-size:12px;color:var(--text-muted);">${r.rateDesc}</div>
+        </div>
+      </div>
+      <div class="rc-details">
+        ${r.details.map(d => `<div><span>${d.label}</span><br>${d.value}</div>`).join('')}
+      </div>
+    </div>
+  `).join('');
+  runCalculation();
+}
+
+function runCalculation() {
+  const value = parseFloat(document.getElementById('calcValue')?.value) || 500;
+  const days = parseInt(document.getElementById('calcDays')?.value) || 120;
+  const marginPct = parseFloat(document.getElementById('calcMargin')?.value) || 10;
+
+  const scenarios = [
+    { name: '建行冻品云贷', rate: 0.0445, note: `保证金 ${marginPct}%（${(value*marginPct/100).toFixed(0)}万），垫尾款+税款` },
+    { name: '邮储冻品E贷', rate: 0.0445, note: `保证金 5%，可垫头款10%（${(value*0.1).toFixed(0)}万）` },
+    { name: '自有资金', rate: 0.07, note: '全链条垫资，审批快' },
+    { name: '供销农产品', rate: 0.05, note: '替代性渠道' },
+    { name: '鲲鸿', rate: 0.055, note: '区域性平台' },
+    { name: '久创/优合', rate: 0.07, note: '第三方垫资' },
+  ];
+
+  document.getElementById('calcResults').innerHTML = scenarios.map(s => {
+    const interest = value * s.rate * (days / 360);
+    const total = value + interest;
+    return `<div style="background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;">
+      <div style="font-weight:700;font-size:15px;margin-bottom:4px;">${s.name}</div>
+      <div style="font-size:22px;font-weight:800;color:var(--accent);">${interest.toFixed(2)} <span style="font-size:13px;color:var(--text-muted);">万元</span></div>
+      <div style="font-size:12px;color:var(--text-muted);">${days}天利息 · 日息 ${(s.rate*100/360).toFixed(4)}%</div>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">${s.note}</div>
+    </div>`;
+  }).join('');
+}
+
+// ==============================
+//  QUALIFICATION RULES
+// ==============================
+const ccbRules = [
+  { text: '借款人年龄 18-70 周岁', pass: true },
+  { text: '企业注册满 12 个月以上', pass: true },
+  { text: '无当前逾期贷款', pass: true },
+  { text: '近 2 年逾期记录 ≤ 6 次', pass: true },
+  { text: '近 6 个月征信查询 ≤ 6 次', pass: true },
+  { text: '无失信被执行记录', pass: true },
+  { text: '无重大涉诉（被告）', pass: true },
+  { text: '进口冻品质押物保质期 ≥ 1 年', pass: true },
+  { text: '贷款资金仅限尾款+税款（不含头款）', pass: true },
+  { text: '单户额度 ≤ 1000 万', pass: true },
+  { text: '保证金 10%（最低 10 万）', pass: true },
+  { text: '期限最长 4 个月', pass: true },
+  { text: '企业征信无不良（关注/次级/可疑/损失）', pass: true },
+];
+
+const psbcRules = [
+  { text: '借款人年龄 18-70 周岁', pass: true },
+  { text: '企业注册满 12 个月以上', pass: true },
+  { text: '无当前逾期贷款', pass: true },
+  { text: '不在邮储黑名单内', pass: true },
+  { text: '无失信被执行记录', pass: true },
+  { text: '平台合作 ≥ 6 个月', pass: true },
+  { text: '近 12 个月交易 ≥ 4 笔', pass: true },
+  { text: '近 12 个月交易量 ≥ 300 万', pass: true },
+  { text: '平台贸易通额度使用率 ≥ 50%（部分情况）', pass: true },
+  { text: '可垫头款 10% + 尾款 + 税款', pass: true },
+  { text: '保证金为贷款余额 5%', pass: true },
+  { text: '期限最长 180 天（6 个月）', pass: true },
+  { text: '综合费率 4.45%（3.95%+0.5%）', pass: true },
+];
+
+function renderQualification() {
+  document.getElementById('ccbRules').innerHTML = ccbRules.map(r => `
+    <div class="check-item">
+      <span class="dot ${r.pass ? 'dot-pass' : 'dot-fail'}"></span>
+      <span>${r.text}</span>
+    </div>
+  `).join('');
+
+  document.getElementById('psbcRules').innerHTML = psbcRules.map(r => `
+    <div class="check-item">
+      <span class="dot ${r.pass ? 'dot-pass' : 'dot-fail'}"></span>
+      <span>${r.text}</span>
+    </div>
+  `).join('');
+
+  // Populate qual check dropdown
+  document.getElementById('qualCheckCustomer').innerHTML = '<option value="">-- 请选择 --</option>' +
+    customers.map(c => `<option value="${c.id}">${c.name} — ${c.company}</option>`).join('');
+}
+
+function runQualCheck() {
+  const id = document.getElementById('qualCheckCustomer').value;
+  const container = document.getElementById('qualCheckResult');
+  if (!id) { container.innerHTML = ''; return; }
+  const c = customers.find(x => x.id === id);
+  if (!c) { container.innerHTML = ''; return; }
+
+  const yearsMatch = c.established?.match(/(\d+)/);
+  const years = yearsMatch ? parseInt(yearsMatch[1]) : 0;
+
+  const checks = [
+    { label: '公司成立 ≥ 1年', pass: years >= 1, detail: `当前：${c.established || '未知'}` },
+    { label: '年进口量 ≥ 4柜', pass: (c.annualVolume||0) >= 4, detail: `当前：${c.annualVolume||0} 柜` },
+    { label: '申请额度 ≤ 1000万', pass: (c.quota||0) <= 1000, detail: `当前：${c.quota||0} 万` },
+    { label: '资质状态', pass: c.qualStatus === '已通过', detail: `当前：${c.qualStatus}` },
+  ];
+
+  const passCount = checks.filter(x => x.pass).length;
+
+  container.innerHTML = `
+    <div style="margin-top:12px;">
+      <div style="font-weight:700;margin-bottom:8px;">「${c.name}」资质检查结果（${passCount}/${checks.length} 通过）</div>
+      ${checks.map(ch => `
+        <div class="check-item" style="margin-bottom:4px;">
+          <span class="dot ${ch.pass ? 'dot-pass' : 'dot-fail'}"></span>
+          <span>${ch.label}</span>
+          <span style="margin-left:auto;font-size:12px;color:var(--text-muted);">${ch.detail}</span>
+        </div>
+      `).join('')}
+      ${passCount === checks.length
+        ? '<div style="margin-top:8px;padding:8px 12px;background:#dcfce7;border-radius:6px;color:#166534;font-size:13px;">✅ 基本资质符合，可推荐提交申请</div>'
+        : '<div style="margin-top:8px;padding:8px 12px;background:#fee2e2;border-radius:6px;color:#991b1b;font-size:13px;">⚠️ 部分条件不满足，需进一步审核或补充材料</div>'}
+    </div>`;
+}
+
+// ==============================
+//  EXPORT
+// ==============================
+function exportData(type) {
+  let data, filename;
+  if (type === 'customers') {
+    data = customers;
+    filename = '冻品贷_客户名单.json';
+  } else {
+    data = applications;
+    filename = '冻品贷_申请记录.json';
+  }
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('📥 数据已导出');
+}
+
+// ==============================
+//  KEYBOARD SHORTCUTS
+// ==============================
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.modal-overlay.show').forEach(m => m.classList.remove('show'));
+  }
+});
+
+// ==============================
+//  INIT
+// ==============================
+function init() {
+  renderDashboard();
+  renderCustomers();
+  renderApplications();
+  renderRates();
+  renderQualification();
+  // Set default date for new applications
+  const dateInput = document.getElementById('appDate');
+  if (dateInput && !dateInput.value) dateInput.value = new Date().toISOString().slice(0,10);
+}
+
+init();
+</script>
+</body>
+</html>

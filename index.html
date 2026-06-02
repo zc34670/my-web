@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>个人主页</title>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --bg-card: #13131f;
+    --bg-card-hover: #1a1a2e;
+    --text: #e0e0e8;
+    --text-muted: #8888a0;
+    --accent: #00d4ff;
+    --accent2: #7c5cfc;
+    --accent-glow: rgba(0, 212, 255, 0.15);
+    --border: rgba(255, 255, 255, 0.06);
+    --radius: 12px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    overflow-x: hidden;
+  }
+
+  /* 背景装饰 */
+  .bg-grid {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background-image:
+      linear-gradient(rgba(255,255,255,.02) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.02) 1px, transparent 1px);
+    background-size: 60px 60px;
+  }
+  .bg-glow {
+    position: fixed; z-index: 0; pointer-events: none;
+    width: 600px; height: 600px; border-radius: 50%;
+    filter: blur(120px); opacity: 0.12;
+  }
+  .bg-glow-1 { top: -200px; left: -100px; background: var(--accent); }
+  .bg-glow-2 { bottom: -200px; right: -100px; background: var(--accent2); }
+
+  .container { max-width: 960px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+
+  /* 导航 */
+  .nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    backdrop-filter: blur(20px);
+    background: rgba(10,10,15,.7);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-inner {
+    max-width: 960px; margin: 0 auto; padding: 0 24px;
+    display: flex; align-items: center; justify-content: space-between; height: 56px;
+  }
+  .nav-logo { font-weight: 700; font-size: 18px; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .nav-links { display: flex; gap: 32px; list-style: none; }
+  .nav-links a { color: var(--text-muted); text-decoration: none; font-size: 14px; transition: color .25s; }
+  .nav-links a:hover { color: var(--accent); }
+
+  /* 区块 */
+  section { padding: 100px 0; }
+
+  /* Hero */
+  .hero { min-height: 100vh; display: flex; align-items: center; }
+  .hero h1 { font-size: clamp(40px, 6vw, 64px); font-weight: 800; letter-spacing: -1px; line-height: 1.15; }
+  .hero h1 span { background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .hero .subtitle { font-size: 18px; color: var(--text-muted); margin-top: 16px; max-width: 500px; }
+  .hero .badge-row { display: flex; gap: 12px; margin-top: 32px; flex-wrap: wrap; }
+  .badge {
+    padding: 6px 16px; border-radius: 20px; font-size: 13px; font-weight: 500;
+    border: 1px solid var(--border); background: var(--bg-card);
+  }
+  .badge.accent { border-color: rgba(0,212,255,.3); color: var(--accent); }
+
+  /* 区块标题 */
+  .section-label { font-size: 12px; text-transform: uppercase; letter-spacing: 4px; color: var(--accent); margin-bottom: 8px; }
+  .section-title { font-size: clamp(28px, 4vw, 36px); font-weight: 700; margin-bottom: 48px; }
+
+  /* 关于 */
+  .about-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .about-card {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 32px;
+    transition: background .3s, transform .3s;
+  }
+  .about-card:hover { background: var(--bg-card-hover); transform: translateY(-2px); }
+  .about-card .icon { font-size: 28px; margin-bottom: 16px; }
+  .about-card h3 { font-size: 18px; margin-bottom: 8px; }
+  .about-card p { color: var(--text-muted); font-size: 14px; }
+
+  /* 技能 */
+  .skills-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 16px; }
+  .skill-item {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px 16px; text-align: center;
+    transition: background .3s, border-color .3s;
+  }
+  .skill-item:hover { background: var(--bg-card-hover); border-color: rgba(0,212,255,.25); }
+  .skill-item .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-bottom: 10px; }
+  .skill-item .dot.cyan { background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+  .skill-item .dot.purple { background: var(--accent2); box-shadow: 0 0 10px var(--accent2); }
+  .skill-item .name { font-size: 14px; font-weight: 600; }
+  .skill-item .level { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+
+  /* 联系 */
+  .contact-grid { display: grid; grid-template-columns: 1fr 280px; gap: 32px; align-items: start; }
+  .contact-info { display: flex; flex-direction: column; gap: 16px; }
+  .contact-item {
+    display: flex; align-items: center; gap: 14px;
+    padding: 16px 20px; background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius); transition: background .3s;
+  }
+  .contact-item:hover { background: var(--bg-card-hover); }
+  .contact-item .label { font-size: 12px; color: var(--text-muted); }
+  .contact-item .value { font-size: 15px; font-weight: 500; }
+  .qr-box {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 24px; text-align: center;
+  }
+  .qr-box canvas, .qr-box img { border-radius: 8px; }
+  .qr-box .qr-label { font-size: 13px; color: var(--text-muted); margin-top: 12px; }
+
+  /* Footer */
+  footer { text-align: center; padding: 40px 0; color: var(--text-muted); font-size: 13px; border-top: 1px solid var(--border); }
+  footer a { color: var(--accent); text-decoration: none; }
+
+  /* 响应式 */
+  @media (max-width: 768px) {
+    .about-grid { grid-template-columns: 1fr; }
+    .contact-grid { grid-template-columns: 1fr; }
+    .nav-links { display: none; }
+    .skills-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-grid"></div>
+<div class="bg-glow bg-glow-1"></div>
+<div class="bg-glow bg-glow-2"></div>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <div class="nav-logo">PORTFOLIO</div>
+    <ul class="nav-links">
+      <li><a href="#about">关于我</a></li>
+      <li><a href="#skills">技能</a></li>
+      <li><a href="#contact">联系方式</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main class="container">
+
+  <!-- Hero -->
+  <section class="hero">
+    <div>
+      <div style="font-size:14px;color:var(--accent);margin-bottom:12px;letter-spacing:2px;">👋 Hi，我是</div>
+      <h1>张 <span>小明</span></h1>
+      <p class="subtitle">资深前端工程师，专注构建高性能、优雅的用户界面。6 年 Web 开发经验，热爱开源与技术分享。</p>
+      <div class="badge-row">
+        <span class="badge accent">React / Vue</span>
+        <span class="badge">TypeScript</span>
+        <span class="badge">Node.js</span>
+        <span class="badge">Webpack / Vite</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 关于 -->
+  <section id="about">
+    <div class="section-label">About</div>
+    <h2 class="section-title">关于我</h2>
+    <div class="about-grid">
+      <div class="about-card">
+        <div class="icon">🏗️</div>
+        <h3>架构思维</h3>
+        <p>擅长大型前端项目架构设计，主导过多个从 0 到 1 的中后台系统搭建。对微前端、组件库建设有深入实践。</p>
+      </div>
+      <div class="about-card">
+        <div class="icon">⚡</div>
+        <h3>性能优化</h3>
+        <p>对 Web 性能有极致追求 —— 从构建优化到运行时调优，致力于将首屏加载控制在 1.5s 以内。</p>
+      </div>
+      <div class="about-card">
+        <div class="icon">🎨</div>
+        <h3>设计共鸣</h3>
+        <p>具备良好的设计审美，能无缝与设计师协作，将设计稿高保真还原，并在此基础上提升交互体验。</p>
+      </div>
+      <div class="about-card">
+        <div class="icon">📝</div>
+        <h3>技术写作</h3>
+        <p>坚持技术博客写作 3 年，累计输出 50+ 篇原创文章，掘金 / 思否累计阅读量超过 30 万。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 技能 -->
+  <section id="skills">
+    <div class="section-label">Skills</div>
+    <h2 class="section-title">技术栈</h2>
+    <div class="skills-grid">
+      <div class="skill-item"><span class="dot cyan"></span><div class="name">React</div><div class="level">精通</div></div>
+      <div class="skill-item"><span class="dot cyan"></span><div class="name">Vue.js</div><div class="level">精通</div></div>
+      <div class="skill-item"><span class="dot cyan"></span><div class="name">TypeScript</div><div class="level">精通</div></div>
+      <div class="skill-item"><span class="dot cyan"></span><div class="name">Next.js</div><div class="level">熟练</div></div>
+      <div class="skill-item"><span class="dot purple"></span><div class="name">Node.js</div><div class="level">熟练</div></div>
+      <div class="skill-item"><span class="dot purple"></span><div class="name">CSS / Tailwind</div><div class="level">精通</div></div>
+      <div class="skill-item"><span class="dot purple"></span><div class="name">Webpack</div><div class="level">熟练</div></div>
+      <div class="skill-item"><span class="dot purple"></span><div class="name">Vite</div><div class="level">熟练</div></div>
+      <div class="skill-item"><span class="dot cyan"></span><div class="name">Git</div><div class="level">精通</div></div>
+      <div class="skill-item"><span class="dot purple"></span><div class="name">Docker</div><div class="level">了解</div></div>
+    </div>
+  </section>
+
+  <!-- 联系 -->
+  <section id="contact">
+    <div class="section-label">Contact</div>
+    <h2 class="section-title">联系我</h2>
+    <div class="contact-grid">
+      <div class="contact-info">
+        <div class="contact-item">
+          <div style="font-size:24px;">📧</div>
+          <div>
+            <div class="label">邮箱</div>
+            <div class="value">zhangxiaoming@example.com</div>
+          </div>
+        </div>
+        <div class="contact-item">
+          <div style="font-size:24px;">💬</div>
+          <div>
+            <div class="label">微信</div>
+            <div class="value">zhangxm_dev</div>
+          </div>
+        </div>
+        <div class="contact-item">
+          <div style="font-size:24px;">🐙</div>
+          <div>
+            <div class="label">GitHub</div>
+            <div class="value">github.com/zhangxiaoming</div>
+          </div>
+        </div>
+        <div class="contact-item">
+          <div style="font-size:24px;">📍</div>
+          <div>
+            <div class="label">所在地</div>
+            <div class="value">中国 · 杭州</div>
+          </div>
+        </div>
+      </div>
+      <div class="qr-box">
+        <canvas id="qrcode"></canvas>
+        <div class="qr-label">扫码添加微信</div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <p>© 2026 Zhang Xiaoming · Built with ❤️</p>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
+<script>
+  // 生成微信二维码
+  (function() {
+    var canvas = document.getElementById('qrcode');
+    if (canvas && window.QRCode) {
+      QRCode.toCanvas(canvas, 'WECHAT:zhangxm_dev', {
+        width: 200,
+        margin: 1,
+        color: { dark: '#e0e0e8', light: '#13131f' }
+      }, function(err) {
+        if (err) {
+          canvas.style.display = 'none';
+          var fallback = document.createElement('div');
+          fallback.style.cssText = 'width:200px;height:200px;background:#1a1a2e;border-radius:8px;display:flex;align-items:center;justify-content:center;margin:0 auto;color:#8888a0;font-size:13px;';
+          fallback.textContent = '二维码加载失败';
+          canvas.parentNode.insertBefore(fallback, canvas);
+        }
+      });
+    }
+  })();
+</script>
+
+</body>
+</html>

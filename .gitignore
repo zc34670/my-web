@@ -1,0 +1,26 @@
+# Node
+node_modules/
+package-lock.json
+
+# Tesseract OCR language data (large binary, auto-downloaded)
+*.traineddata
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# IDE
+.vscode/
+
+# Temp
+*.tmp
+*.log
+
+# But keep important config
+!.vscode/settings.json

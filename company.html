@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>鑫港通 — 进口冻肉清关专家</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-alt: #f5f7fb;
+    --bg-dark: #0a1628;
+    --text: #1e293b;
+    --text-muted: #64748b;
+    --accent: #0077b6;
+    --accent-light: #00b4d8;
+    --accent-ice: #e0f2fe;
+    --gold: #c8960c;
+    --border: #e2e8f0;
+    --radius: 10px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    color: var(--text);
+    line-height: 1.7;
+    background: var(--bg);
+  }
+
+  .container { max-width: 1140px; margin: 0 auto; padding: 0 24px; }
+
+  /* 导航 */
+  .nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(255,255,255,.92); backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-inner {
+    max-width: 1140px; margin: 0 auto; padding: 0 24px;
+    display: flex; align-items: center; justify-content: space-between; height: 60px;
+  }
+  .nav-logo { display: flex; align-items: center; gap: 10px; }
+  .nav-logo .icon { width: 36px; height: 36px; background: linear-gradient(135deg, var(--accent), var(--accent-light)); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 18px; }
+  .nav-logo .text { font-weight: 700; font-size: 18px; color: var(--bg-dark); }
+  .nav-links { display: flex; gap: 36px; list-style: none; }
+  .nav-links a { color: var(--text-muted); text-decoration: none; font-size: 14px; font-weight: 500; transition: color .25s; }
+  .nav-links a:hover { color: var(--accent); }
+
+  /* Hero */
+  .hero {
+    padding: 160px 0 100px;
+    background: linear-gradient(180deg, #f0f7ff 0%, #fff 100%);
+    position: relative; overflow: hidden;
+  }
+  .hero::before {
+    content: ''; position: absolute; top: -300px; right: -200px;
+    width: 700px; height: 700px;
+    background: radial-gradient(circle, rgba(0,180,216,.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero-inner { position: relative; z-index: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center; }
+  .hero h1 { font-size: clamp(36px, 5vw, 52px); font-weight: 800; line-height: 1.2; color: var(--bg-dark); }
+  .hero h1 span { background: linear-gradient(135deg, var(--accent), var(--accent-light)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .hero .subtitle { font-size: 17px; color: var(--text-muted); margin-top: 16px; max-width: 460px; }
+  .hero-stats { display: flex; gap: 36px; margin-top: 36px; }
+  .hero-stat .num { font-size: 36px; font-weight: 800; color: var(--accent); }
+  .hero-stat .label { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+  .hero-visual {
+    display: flex; justify-content: center; align-items: center;
+  }
+  .hero-card {
+    background: var(--bg); border-radius: 16px; padding: 36px 40px;
+    box-shadow: 0 20px 60px rgba(0,0,0,.06);
+    border: 1px solid var(--border);
+    width: 100%; max-width: 400px;
+  }
+  .hero-card .row { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--border); }
+  .hero-card .row:last-child { border: none; }
+  .hero-card .row .key { font-size: 14px; color: var(--text-muted); }
+  .hero-card .row .val { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; display: inline-block; }
+
+  /* 区块 */
+  section { padding: 90px 0; }
+  section.alt { background: var(--bg-alt); }
+
+  .section-tag { display: inline-block; padding: 5px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; letter-spacing: 2px; color: var(--accent); background: var(--accent-ice); margin-bottom: 12px; text-transform: uppercase; }
+  .section-title { font-size: clamp(28px, 4vw, 36px); font-weight: 700; color: var(--bg-dark); margin-bottom: 12px; }
+  .section-desc { color: var(--text-muted); max-width: 600px; margin-bottom: 48px; font-size: 15px; }
+
+  /* 优势 */
+  .advantages-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 24px; }
+  .adv-card {
+    background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 32px 28px; transition: box-shadow .3s, transform .3s;
+  }
+  .adv-card:hover { box-shadow: 0 12px 40px rgba(0,0,0,.06); transform: translateY(-3px); }
+  .adv-card .adv-icon { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 24px; margin-bottom: 18px; }
+  .adv-card .adv-icon.blue { background: var(--accent-ice); }
+  .adv-card h3 { font-size: 17px; margin-bottom: 8px; color: var(--bg-dark); }
+  .adv-card p { font-size: 14px; color: var(--text-muted); }
+
+  /* 业务范围 */
+  .biz-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 16px; }
+  .biz-item {
+    background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 24px 20px; text-align: center; transition: border-color .3s, box-shadow .3s;
+  }
+  .biz-item:hover { border-color: var(--accent-light); box-shadow: 0 4px 20px rgba(0,119,182,.08); }
+  .biz-item .emoji { font-size: 32px; margin-bottom: 10px; }
+  .biz-item .name { font-weight: 600; font-size: 15px; }
+  .biz-item .sub { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+
+  /* 流程 */
+  .flow { display: flex; gap: 0; justify-content: center; flex-wrap: wrap; }
+  .flow-step {
+    flex: 1; min-width: 180px; max-width: 200px; text-align: center; position: relative; padding: 0 12px;
+  }
+  .flow-step + .flow-step::before {
+    content: '→'; position: absolute; left: -12px; top: 28px;
+    font-size: 20px; color: var(--accent-light);
+  }
+  .flow-step .circle {
+    width: 64px; height: 64px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent-light));
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-weight: 700; font-size: 18px;
+    margin: 0 auto 14px; box-shadow: 0 8px 24px rgba(0,119,182,.2);
+  }
+  .flow-step h4 { font-size: 15px; margin-bottom: 4px; }
+  .flow-step p { font-size: 12px; color: var(--text-muted); }
+
+  /* 联系 */
+  .contact-grid { display: grid; grid-template-columns: 1fr 280px; gap: 40px; align-items: start; }
+  .contact-item {
+    display: flex; align-items: center; gap: 16px;
+    padding: 18px 22px; border: 1px solid var(--border);
+    border-radius: var(--radius); background: var(--bg);
+    transition: border-color .3s;
+  }
+  .contact-item:hover { border-color: var(--accent-light); }
+  .contact-item .ci-icon { font-size: 26px; }
+  .contact-item .ci-label { font-size: 12px; color: var(--text-muted); }
+  .contact-item .ci-value { font-size: 15px; font-weight: 600; }
+  .contact-list { display: flex; flex-direction: column; gap: 14px; }
+  .qr-card {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 28px; text-align: center;
+  }
+  .qr-card canvas, .qr-card img { border-radius: 8px; }
+  .qr-card .qr-label { font-size: 13px; color: var(--text-muted); margin-top: 14px; }
+  .qr-card .qr-title { font-weight: 700; font-size: 16px; margin-bottom: 4px; }
+
+  /* CTA */
+  .cta {
+    background: linear-gradient(135deg, var(--bg-dark), #0f2847);
+    color: #fff; text-align: center; padding: 70px 0;
+    position: relative; overflow: hidden;
+  }
+  .cta::before {
+    content: ''; position: absolute; top: -100px; left: 50%; transform: translateX(-50%);
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, rgba(0,180,216,.12) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .cta h2 { font-size: clamp(28px, 4vw, 36px); font-weight: 700; position: relative; }
+  .cta p { color: rgba(255,255,255,.65); margin: 12px 0 28px; position: relative; }
+  .btn { display: inline-block; padding: 12px 32px; border-radius: 30px; font-weight: 600; font-size: 15px; text-decoration: none; cursor: pointer; transition: all .3s; border: none; }
+  .btn-white { background: #fff; color: var(--accent); }
+  .btn-white:hover { background: #e0f2fe; }
+  .btn-outline { border: 1.5px solid rgba(255,255,255,.4); color: #fff; background: transparent; margin-left: 16px; }
+  .btn-outline:hover { border-color: #fff; }
+
+  /* Footer */
+  footer { background: var(--bg-dark); color: rgba(255,255,255,.5); text-align: center; padding: 32px 0; font-size: 13px; }
+
+  /* 响应式 */
+  @media (max-width: 768px) {
+    .hero-inner { grid-template-columns: 1fr; }
+    .hero { padding: 120px 0 60px; }
+    .nav-links { display: none; }
+    .contact-grid { grid-template-columns: 1fr; }
+    .flow-step + .flow-step::before { display: none; }
+    .flow { gap: 24px; }
+    .hero-stats { gap: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <div class="nav-logo">
+      <div class="icon">❄</div>
+      <div class="text">鑫港通国际</div>
+    </div>
+    <ul class="nav-links">
+      <li><a href="#about">公司简介</a></li>
+      <li><a href="#advantages">核心优势</a></li>
+      <li><a href="#business">业务范围</a></li>
+      <li><a href="#process">清关流程</a></li>
+      <li><a href="#contact">联系我们</a></li>
+    </ul>
+  </div>
+</nav>
+
+<!-- Hero -->
+<header class="hero">
+  <div class="container">
+    <div class="hero-inner">
+      <div>
+        <h1>进口冻肉<span>清关</span>，快人一步</h1>
+        <p class="subtitle">专注冷冻肉类进口清关 15 年，覆盖牛肉、猪肉、禽类、水产等全品类。天津 / 上海 / 广州 / 深圳多口岸操作，通关时效业内领先。</p>
+        <div class="hero-stats">
+          <div class="hero-stat"><div class="num">15+</div><div class="label">年行业经验</div></div>
+          <div class="hero-stat"><div class="num">5000+</div><div class="label">累计清关票数</div></div>
+          <div class="hero-stat"><div class="num">98.6<span style="font-size:18px">%</span></div><div class="label">一次通过率</div></div>
+        </div>
+      </div>
+      <div class="hero-visual">
+        <div class="hero-card">
+          <div style="font-weight:700;font-size:15px;margin-bottom:16px;color:var(--bg-dark);">📍 今日清关动态</div>
+          <div class="row"><span class="key">天津港</span><span class="val"><span class="status-dot"></span>通关正常</span></div>
+          <div class="row"><span class="key">上海港</span><span class="val"><span class="status-dot"></span>通关正常</span></div>
+          <div class="row"><span class="key">广州港</span><span class="val"><span class="status-dot"></span>通关正常</span></div>
+          <div class="row"><span class="key">深圳港</span><span class="val"><span class="status-dot"></span>通关正常</span></div>
+          <div class="row" style="border:none;margin-top:8px;padding-top:8px;">
+            <span class="key">平均通关时效</span>
+            <span class="val" style="color:var(--accent);">1.8 工作日</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- 关于 -->
+<section id="about">
+  <div class="container">
+    <div class="section-tag">About Us</div>
+    <h2 class="section-title">关于鑫港通</h2>
+    <p class="section-desc">鑫港通国际物流有限公司成立于 2010 年，是一家专注于冷冻肉类产品进口清关的综合服务商。我们拥有一支由资深报关员、冷链物流专家组成的专业团队，致力于为客户提供安全、高效、合规的一站式清关解决方案。</p>
+    <div class="advantages-grid">
+      <div class="adv-card">
+        <div class="adv-icon blue">🏛</div>
+        <h3>AEO 高级认证</h3>
+        <p>海关 AEO 高级认证企业，享受优先通关、低查验率等便利措施，清关效率远超同行。</p>
+      </div>
+      <div class="adv-card">
+        <div class="adv-icon blue">📋</div>
+        <h3>资质齐全</h3>
+        <p>持有进口肉类收货人备案、食品经营许可证等全套资质，海关备案手续完备。</p>
+      </div>
+      <div class="adv-card">
+        <div class="adv-icon blue">🔗</div>
+        <h3>冷链无忧</h3>
+        <p>合作冷链车队覆盖全国 30+ 城市，GPS 全程温控监控，确保冻肉品质零损耗。</p>
+      </div>
+      <div class="adv-card">
+        <div class="adv-icon blue">💰</div>
+        <h3>成本可控</h3>
+        <p>依托与船公司、港口的长期合作关系，在订舱、拖车、仓储各环节降低成本 15%~20%。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 业务范围 -->
+<section id="business" class="alt">
+  <div class="container">
+    <div class="section-tag">Business</div>
+    <h2 class="section-title">业务范围</h2>
+    <p class="section-desc">覆盖全球主要冻肉产区的进口清关需求，提供从单证预审到到港提货的全流程服务。</p>
+    <div class="biz-grid">
+      <div class="biz-item"><div class="emoji">🥩</div><div class="name">冷冻牛肉</div><div class="sub">澳洲 / 新西兰 / 巴西</div></div>
+      <div class="biz-item"><div class="emoji">🐖</div><div class="name">冷冻猪肉</div><div class="sub">西班牙 / 德国 / 美国</div></div>
+      <div class="biz-item"><div class="emoji">🐑</div><div class="name">冷冻羊肉</div><div class="sub">新西兰 / 澳大利亚</div></div>
+      <div class="biz-item"><div class="emoji">🐔</div><div class="name">冷冻禽类</div><div class="sub">巴西 / 泰国 / 美国</div></div>
+      <div class="biz-item"><div class="emoji">🐟</div><div class="name">冷冻水产</div><div class="sub">挪威 / 厄瓜多尔 / 越南</div></div>
+      <div class="biz-item"><div class="emoji">🧈</div><div class="name">冻品副产</div><div class="sub">牛副 / 猪副 / 鸡副</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 核心优势 -->
+<section id="advantages">
+  <div class="container">
+    <div class="section-tag">Advantages</div>
+    <h2 class="section-title">为什么选择我们</h2>
+    <p class="section-desc">15 年深耕冻肉清关领域，我们将行业经验转化为客户可见的时效与成本优势。</p>
+    <div class="advantages-grid">
+      <div class="adv-card">
+        <div class="adv-icon blue">⚡</div>
+        <h3>极速单证预审</h3>
+        <p>专业单证团队提前审核原产地证、卫生证、箱单等文件，避免因单证问题延误通关。</p>
+      </div>
+      <div class="adv-card">
+        <div class="adv-icon blue">🛡</div>
+        <h3>合规风险管控</h3>
+        <p>实时更新海关监管政策，确保每一票货物合规申报，杜绝退单与处罚风险。</p>
+      </div>
+      <div class="adv-card">
+        <div class="adv-icon blue">📱</div>
+        <h3>全程可视化追踪</h3>
+        <p>微信小程序一键查询清关进度，从到港到放行，每个节点实时推送通知。</p>
+      </div>
+      <div class="adv-card">
+        <div class="adv-icon blue">🤝</div>
+        <h3>一对一专属顾问</h3>
+        <p>每位客户配备专属清关顾问，7×24 小时响应，遇到问题 30 分钟内给出处理方案。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 清关流程 -->
+<section id="process" class="alt">
+  <div class="container">
+    <div class="section-tag">Process</div>
+    <h2 class="section-title">清关流程</h2>
+    <p class="section-desc">标准化作业流程，全程仅需 3-5 个工作日，远快于行业平均的 7-10 天。</p>
+    <div class="flow">
+      <div class="flow-step">
+        <div class="circle">1</div>
+        <h4>单证预审</h4>
+        <p>提前审核全套进口单证，确保合规</p>
+      </div>
+      <div class="flow-step">
+        <div class="circle">2</div>
+        <h4>换单押箱</h4>
+        <p>船到港后第一时间换单，安排押箱</p>
+      </div>
+      <div class="flow-step">
+        <div class="circle">3</div>
+        <h4>报检报关</h4>
+        <p>电子申报 + 海关审单，快速出税单</p>
+      </div>
+      <div class="flow-step">
+        <div class="circle">4</div>
+        <h4>查验放行</h4>
+        <p>配合海关查验，优先放行通道</p>
+      </div>
+      <div class="flow-step">
+        <div class="circle">5</div>
+        <h4>拖车配送</h4>
+        <p>冷链专车配送至指定冷库</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta">
+  <div class="container">
+    <h2>有冻肉进口需求？现在就联系我们</h2>
+    <p>免费获取清关方案与报价，专业顾问 30 分钟内响应</p>
+    <a href="#contact" class="btn btn-white">立即咨询</a>
+    <a href="#contact" class="btn btn-outline">索取报价</a>
+  </div>
+</section>
+
+<!-- 联系 -->
+<section id="contact">
+  <div class="container">
+    <div class="section-tag">Contact</div>
+    <h2 class="section-title">联系我们</h2>
+    <p class="section-desc">欢迎随时来电咨询，或扫码添加企业微信获取专业一对一服务。</p>
+    <div class="contact-grid">
+      <div class="contact-list">
+        <div class="contact-item">
+          <div class="ci-icon">📞</div>
+          <div>
+            <div class="ci-label">咨询热线</div>
+            <div class="ci-value">400-888-6688</div>
+          </div>
+        </div>
+        <div class="contact-item">
+          <div class="ci-icon">📧</div>
+          <div>
+            <div class="ci-label">商务邮箱</div>
+            <div class="ci-value">business@xingangtong.com</div>
+          </div>
+        </div>
+        <div class="contact-item">
+          <div class="ci-icon">📍</div>
+          <div>
+            <div class="ci-label">公司地址</div>
+            <div class="ci-value">天津市滨海新区保税区港通路 88 号</div>
+          </div>
+        </div>
+        <div class="contact-item">
+          <div class="ci-icon">🕐</div>
+          <div>
+            <div class="ci-label">办公时间</div>
+            <div class="ci-value">周一至周六 8:30 - 18:00</div>
+          </div>
+        </div>
+      </div>
+      <div class="qr-card">
+        <div class="qr-title">企业微信</div>
+        <div style="font-size:13px;color:var(--text-muted);">扫码获取专属顾问</div>
+        <canvas id="qrcode" style="margin-top:20px;"></canvas>
+        <div class="qr-label">微信扫码，即刻咨询</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <p>© 2026 鑫港通国际物流有限公司 · 专注进口冻肉清关服务</p>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
+<script>
+  (function() {
+    var canvas = document.getElementById('qrcode');
+    if (canvas && window.QRCode) {
+      QRCode.toCanvas(canvas, 'https://work.weixin.qq.com/example', {
+        width: 210,
+        margin: 1,
+        color: { dark: '#0a1628', light: '#ffffff' }
+      }, function(err) {
+        if (err) {
+          canvas.style.display = 'none';
+          var fallback = document.createElement('div');
+          fallback.style.cssText = 'width:210px;height:210px;background:#f1f5f9;border-radius:8px;display:flex;align-items:center;justify-content:center;margin:20px auto 0;color:#64748b;font-size:13px;';
+          fallback.textContent = '二维码加载失败';
+          canvas.parentNode.insertBefore(fallback, canvas);
+        }
+      });
+    }
+  })();
+</script>
+
+</body>
+</html>
